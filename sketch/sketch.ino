@@ -32,6 +32,7 @@
 TM1637Display display(CLK, DIO);
 DHT sensor(DHT_PIN, DHT_TYPE);
 UltraSonicDistanceSensor sonic(TRIGGER_PIN, ECHO_PIN);
+float distance;
 
 void setup() {
   delay(250);
@@ -45,6 +46,7 @@ void setup() {
   pinMode(LED_ORANGE, OUTPUT);
   analogWrite(LED_GREEN, ON_GREEN);
   analogWrite(LED_ORANGE, ON_ORANGE);
+  distance = 0;
 
   delay(2000);
 
@@ -56,8 +58,13 @@ void setup() {
 }
 
 void loop() {
-  if (sonic.measureDistanceCm() < DISTANCE_MAX) {
-    display.showNumberDec((int) sensor.readTemperature());
+  distance = sonic.measureDistanceCm();
+  if (distance < DISTANCE_MAX && distance != -1) {
+    float temperature = (float) sensor.readTemperature();
+    int integer = (int) temperature;
+    double decimal = temperature - integer;
+
+    display.showNumberDec();
 
     if (sensor.readHumidity() > HUMIDITY_MAX) {
       analogWrite(LED_ORANGE, ON_ORANGE);
