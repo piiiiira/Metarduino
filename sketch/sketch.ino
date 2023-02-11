@@ -31,11 +31,6 @@
 #define LED_GREEN 6
 #define LED_ORANGE 5
 
-// PWM 
-#define ON_GREEN 255
-#define ON_ORANGE 25
-#define OFF 0
-
 // CONSTANT
 #define DISTANCE_MAX 30
 #define HUMIDITY_MAX 30
@@ -50,14 +45,9 @@ float distance;
 void setup() {
   delay(3000);
 
-  Serial.begin(9600);
-
   if (!temperatureSensor.begin(0x18)) {
-    while(1) {
-    }
+    while(1);
   }
-
-  Serial.println("done");
 
   display.setBrightness(2, true);
   display.showNumberDec(8888);
@@ -67,13 +57,16 @@ void setup() {
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_ORANGE, OUTPUT);
   digitalWrite(LED_GREEN, HIGH);
-  analogWrite(LED_ORANGE, HIGH);
+  digitalWrite(LED_ORANGE, HIGH);
+
+  Serial.begin(9600);
+  Serial.println("done");
 
   delay(2000);
 
   display.clear();
-  analogWrite(LED_GREEN, OFF);
-  analogWrite(LED_ORANGE, OFF);
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_ORANGE, LOW);
   temperatureSensor.setResolution(MCP9808_RESOLUTION);
   distance = 0;
 
@@ -81,6 +74,7 @@ void setup() {
 }
 
 void loop() {
+  Serial.println("loop");
   distance = distanceSensor.measureDistanceCm();
   if (distance < DISTANCE_MAX && distance != -1) {
     //TODO traitement
@@ -93,17 +87,17 @@ void loop() {
 
     //TODO traitement
     if (humiditySensor.readHumidity() > HUMIDITY_MAX) {
-      analogWrite(LED_ORANGE, ON_ORANGE);
-      analogWrite(LED_GREEN, OFF);
+      digitalWrite(LED_ORANGE, HIGH);
+      digitalWrite(LED_GREEN, LOW);
     } else {
-      analogWrite(LED_ORANGE, OFF);
-      analogWrite(LED_GREEN, ON_GREEN);
+      digitalWrite(LED_ORANGE, LOW);
+      digitalWrite(LED_GREEN, HIGH);
     }
 
     delay(3000);
     display.clear();
-    analogWrite(LED_ORANGE, OFF);
-    analogWrite(LED_GREEN, OFF);    
+    digitalWrite(LED_ORANGE, LOW);
+    digitalWrite(LED_GREEN, LOW);    
   }
 
   delay(250);
