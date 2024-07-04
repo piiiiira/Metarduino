@@ -30,6 +30,9 @@ UltraSonicDistanceSensor distanceSensor(TRIGGER_PIN, ECHO_PIN);
 Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
 float distance;
+float temperature;
+float humidity;
+bool isOn;
 
 void setup() {
   delay(3000);
@@ -46,24 +49,34 @@ void setup() {
   delay(2000);
 
   temperatureSensor.setResolution(MCP9808_RESOLUTION);
+
   distance = 0;
+  isOn = false;
+  temperature = -1;
+  humidity = -1;
 
   delay(250);
 }
 
 void loop() {
-  Serial.println("loop");
   distance = distanceSensor.measureDistanceCm();
+
   if (distance < DISTANCE_MAX && distance != -1) {
-    //TODO traitement
-    temperatureSensor.wake();
-    float temperature = temperatureSensor.readTempC();
-    temperatureSensor.shutdown_wake(1);
-
-    Serial.println(temperature);
-
-    delay(3000); 
+    isOn = !isOn;
   }
 
+  if (isOn) {
+    temperatureSensor.wake();
+    temperature = temperatureSensor.readTempC();
+    temperatureSensor.shutdown_wake(1);
+    Serial.print("Temperature: ");
+    Serial.print(temperature);
+    Serial.println(" C");
+
+    humidity = humiditySensor.readHumidity();
+    Serial.print("Humidity: ");
+    Serial.print(humidity);
+    Serial.println(" %");
+  }
   delay(250);
 }
