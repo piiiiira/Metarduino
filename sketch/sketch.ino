@@ -7,62 +7,55 @@
 #include "Adafruit_MCP9808.h"
 
 // DHT11 HUMIDITY
-#define DHT_TYPE DHT11
-#define DHT_PIN 6
+const int dhtPin = 6;
+const DHT humiditySensor(dhtPin, DHT11);
 
 // HCSR04 ULTRASOUND
-#define TRIGGER_PIN 7
-#define ECHO_PIN 8
+const int triggerPin = 7;
+const int echoPin = 8;
+const UltraSonicDistanceSensor distanceSensor(triggerPin, echoPin);
+const int distanceMax = 30;
 
 // MCP9808 TEMPERATURE
 // 0 : 0.5
 // 1 : 0.25
 // 2 : 0.125
 // 3 : 0.0625
-#define MCP9808_RESOLUTION 2
+const int mcp9808Resolution = 2;
+const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
-// CONSTANT
-#define DISTANCE_MAX 30
-#define HUMIDITY_MAX 30
-
-DHT humiditySensor(DHT_PIN, DHT_TYPE);
-UltraSonicDistanceSensor distanceSensor(TRIGGER_PIN, ECHO_PIN);
-Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
-
-float distance;
-float temperature;
-float humidity;
-bool isOn;
+float distance = 0;
+float temperature = 0;
+float humidity = 0;
+bool isOn = false;
 
 void setup() {
-  delay(3000);
+  Serial.begin(9600);
+  Serial.println("Initializing...");
 
+  Serial.println("Initializing temperature sensor...");
   if (!temperatureSensor.begin(0x18)) {
     while(1);
   }
+  temperatureSensor.setResolution(mcp9808Resolution);
+  Serial.println("Temperature sensor initialized");
 
+  Serial.println("Initializing humidity sensor...");
   humiditySensor.begin();
+  Serial.println("Humidity sensor initialized");
 
-  Serial.begin(9600);
-  Serial.println("done");
-
-  delay(2000);
-
-  temperatureSensor.setResolution(MCP9808_RESOLUTION);
-
-  distance = 0;
-  isOn = false;
-  temperature = -1;
-  humidity = -1;
-
+  Serial.println("Ready");
   delay(250);
 }
 
 void loop() {
+  Serial.println("Loop");
   distance = distanceSensor.measureDistanceCm();
 
-  if (distance < DISTANCE_MAX && distance != -1) {
+  if (distance < distanceMax && distance != -1) {
     isOn = !isOn;
+
+    delay(500);
   }
 
   if (isOn) {
@@ -78,5 +71,5 @@ void loop() {
     Serial.print(humidity);
     Serial.println(" %");
   }
-  delay(250);
+  delay(500);
 }
