@@ -24,6 +24,9 @@ const int distanceMax = 30;
 const int mcp9808Resolution = 2;
 const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
+const unsigned long measureInterval = 2000;
+
+unsigned long lastMeasureTime = 0;
 float distance = 0;
 float temperature = 0;
 float humidity = 0;
@@ -49,27 +52,32 @@ void setup() {
 }
 
 void loop() {
-  Serial.println("Loop");
-  distance = distanceSensor.measureDistanceCm();
+  unsigned long currentTime = millis();
 
-  if (distance < distanceMax && distance != -1) {
-    isOn = !isOn;
+  if (currentTime - lastMeasureTime >= measureInterval) {
+    lastMeasureTime = currentTime;
+    distance = distanceSensor.measureDistanceCm();
 
-    delay(500);
+    if (distance < distanceMax && distance != -1) {
+      isOn = !isOn;
+      delay(200);
+    }
   }
 
   if (isOn) {
     temperatureSensor.wake();
     temperature = temperatureSensor.readTempC();
     temperatureSensor.shutdown_wake(1);
+
     Serial.print("Temperature: ");
     Serial.print(temperature);
     Serial.println(" C");
 
     humidity = humiditySensor.readHumidity();
+
     Serial.print("Humidity: ");
     Serial.print(humidity);
     Serial.println(" %");
   }
-  delay(500);
+  delay(250);
 }
