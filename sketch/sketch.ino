@@ -8,19 +8,19 @@
 #include <Wire.h>
 
 // DHT11 HUMIDITY
-const int dhtPin = 6;
-const DHT humiditySensor(dhtPin, DHT11);
+const int DHT_PIN = 6;
+const DHT humiditySensor(DHT_PIN, DHT11);
 
 // HCSR04 ULTRASOUND
-const int triggerPin = 7;
-const int echoPin = 8;
-const UltraSonicDistanceSensor distanceSensor(triggerPin, echoPin);
-const int distanceMax = 30;
+const int TRIGGER_PIN = 7;
+const int ECHO_PIN = 8;
+const UltraSonicDistanceSensor distanceSensor(TRIGGER_PIN, ECHO_PIN);
+const int DISTANCE_MAX = 30;
 
 // TM1637
-const int clockPin = 3;
-const int dioPin = 2;
-TM1637Display display(clockPin, dioPin);
+const int CLOCK_PIN = 3;
+const int DIO_PIN = 2;
+TM1637Display display(CLOCK_PIN, DIO_PIN);
 
 // MCP9808 TEMPERATURE
 // 0 : 0.5
@@ -29,18 +29,18 @@ TM1637Display display(clockPin, dioPin);
 // 3 : 0.0625
 //SCL = A5
 //SDA = A4
-const int mcp9808Resolution = 3;
+const int MCP9808_RESOLUTION = 3;
 const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
-const unsigned long measureInterval = 1000;
-const int loopNumber = 240; //1 minute
+const unsigned long MEASURE_INTERVAL = 1000;
+const int LOOP_NUMBER = 240; //1 minute
 
 unsigned long lastMeasureTime = 0;
 float distance = 0;
-double temperature = 0.0;
+float temperature = 0;
 float humidity = 0;
 bool isOn = false;
-int cpt = loopNumber;
+int cpt = 0;
 
 void setup() {
   Serial.begin(9600);
@@ -57,9 +57,10 @@ void setup() {
 
   Serial.println("Initializing temperature sensor...");
   if (!temperatureSensor.begin(0x18)) {
+    Serial.println("Temperature sensor initialization failed!");
     while(1);
   }
-  temperatureSensor.setResolution(mcp9808Resolution);
+  temperatureSensor.setResolution(MCP9808_RESOLUTION);
   Serial.println("Temperature sensor initialized");
 
   Serial.println("Initializing humidity sensor...");
@@ -72,18 +73,18 @@ void setup() {
 
 void loop() {
   unsigned long currentTime = millis();
-  if (currentTime - lastMeasureTime >= measureInterval) {
+  if (currentTime - lastMeasureTime >= MEASURE_INTERVAL) {
     lastMeasureTime = currentTime;
     distance = distanceSensor.measureDistanceCm();
 
-    if (distance < distanceMax && distance != -1) {
+    if (distance < DISTANCE_MAX && distance != -1) {
       isOn = !isOn;
       delay(200);
     }
   }
 
   if (isOn) {
-    if (cpt == loopNumber) {
+    if (cpt % LOOP_NUMBER == 0) {
       temperatureSensor.wake();
       temperature = temperatureSensor.readTempC();
       temperatureSensor.shutdown_wake(1);
@@ -105,12 +106,9 @@ void loop() {
         Serial.print("Humidity: ");
         Serial.print(humidity);
         Serial.println(" %");
-        
-        cpt = 0;
       }
-    } else {
-      cpt++;
-    }
+    } 
+    cpt++;
   } else {
     display.clear();
   }
