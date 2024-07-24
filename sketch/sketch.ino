@@ -46,15 +46,6 @@ void setup() {
   Serial.begin(9600);
   Serial.println("Initializing...");
 
-  Serial.println("Initializing display...");
-  display.setBrightness(0, true);
-  display.showNumberDec(0000, true, 4, 0);
-
-  delay(1000);
-
-  display.clear();
-  Serial.println("Display initialized");
-
   Serial.println("Initializing temperature sensor...");
   if (!temperatureSensor.begin(0x18)) {
     Serial.println("Temperature sensor initialization failed!");
@@ -67,6 +58,15 @@ void setup() {
   humiditySensor.begin();
   Serial.println("Humidity sensor initialized");
 
+  Serial.println("Initializing display...");
+  display.setBrightness(0, true);
+  display.showNumberDec(0000, true, 4, 0);
+
+  delay(1000);
+
+  display.clear();
+  Serial.println("Display initialized");
+
   Serial.println("Ready");
   delay(250);
 }
@@ -75,11 +75,10 @@ void loop() {
   unsigned long currentTime = millis();
   if (currentTime - lastMeasureTime >= MEASURE_INTERVAL) {
     lastMeasureTime = currentTime;
+    
     distance = distanceSensor.measureDistanceCm();
-
     if (distance < DISTANCE_MAX && distance != -1) {
       isOn = !isOn;
-      delay(200);
     }
   }
 
@@ -111,6 +110,10 @@ void loop() {
     cpt++;
   } else {
     display.clear();
+
+    if (cpt != 0) {
+      cpt = 0;
+    }
   }
   delay(250);
 }
