@@ -1,10 +1,12 @@
-//SCL = A5
-//SDA = A4
+
 
 #include <Arduino.h>
 #include <DHT.h>
 #include <HCSR04.h>
+#include <TM1637Display.h>
 #include "Adafruit_MCP9808.h"
+
+#include <Wire.h>
 
 // DHT11 HUMIDITY
 const int dhtPin = 6;
@@ -16,11 +18,18 @@ const int echoPin = 8;
 const UltraSonicDistanceSensor distanceSensor(triggerPin, echoPin);
 const int distanceMax = 30;
 
+// TM1637
+const int clockPin = 3
+const int dioPin = 2
+TM1637Display display(clockPin, dioPin);
+
 // MCP9808 TEMPERATURE
 // 0 : 0.5
 // 1 : 0.25
 // 2 : 0.125
 // 3 : 0.0625
+//SCL = A5
+//SDA = A4
 const int mcp9808Resolution = 2;
 const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
@@ -35,6 +44,15 @@ bool isOn = false;
 void setup() {
   Serial.begin(9600);
   Serial.println("Initializing...");
+
+  Serial.println("Initializing display...");
+  display.setBrightness(2, true);
+  display.showNumberDec(8888);
+
+  delay(500);
+
+  display.clear();
+  Serial.println("Display initialized");
 
   Serial.println("Initializing temperature sensor...");
   if (!temperatureSensor.begin(0x18)) {
@@ -69,6 +87,8 @@ void loop() {
     temperature = temperatureSensor.readTempC();
     temperatureSensor.shutdown_wake(1);
 
+    display.showNumberDec(temperature);
+
     Serial.print("Temperature: ");
     Serial.print(temperature);
     Serial.println(" C");
@@ -78,6 +98,8 @@ void loop() {
     Serial.print("Humidity: ");
     Serial.print(humidity);
     Serial.println(" %");
+  } else {
+    display.clear();
   }
   delay(250);
 }
