@@ -1,10 +1,9 @@
-
-
 #include <Arduino.h>
 #include <DHT.h>
 #include <HCSR04.h>
 #include <TM1637Display.h>
 #include "Adafruit_MCP9808.h"
+#include <math.h>
 
 #include <Wire.h>
 
@@ -19,8 +18,8 @@ const UltraSonicDistanceSensor distanceSensor(triggerPin, echoPin);
 const int distanceMax = 30;
 
 // TM1637
-const int clockPin = 3
-const int dioPin = 2
+const int clockPin = 3;
+const int dioPin = 2;
 TM1637Display display(clockPin, dioPin);
 
 // MCP9808 TEMPERATURE
@@ -30,26 +29,28 @@ TM1637Display display(clockPin, dioPin);
 // 3 : 0.0625
 //SCL = A5
 //SDA = A4
-const int mcp9808Resolution = 2;
+const int mcp9808Resolution = 3;
 const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 
-const unsigned long measureInterval = 2000;
+const unsigned long measureInterval = 1000;
+const int loopNumber = 240; //1 minute
 
 unsigned long lastMeasureTime = 0;
 float distance = 0;
-float temperature = 0;
+double temperature = 0.0;
 float humidity = 0;
 bool isOn = false;
+int cpt = loopNumber;
 
 void setup() {
   Serial.begin(9600);
   Serial.println("Initializing...");
 
   Serial.println("Initializing display...");
-  display.setBrightness(2, true);
-  display.showNumberDec(8888);
+  display.setBrightness(0, true);
+  display.showNumberDec(0000, true, 4, 0);
 
-  delay(500);
+  delay(1000);
 
   display.clear();
   Serial.println("Display initialized");
@@ -71,7 +72,6 @@ void setup() {
 
 void loop() {
   unsigned long currentTime = millis();
-
   if (currentTime - lastMeasureTime >= measureInterval) {
     lastMeasureTime = currentTime;
     distance = distanceSensor.measureDistanceCm();
@@ -83,21 +83,34 @@ void loop() {
   }
 
   if (isOn) {
-    temperatureSensor.wake();
-    temperature = temperatureSensor.readTempC();
-    temperatureSensor.shutdown_wake(1);
+    if (cpt == loopNumber) {
+      temperatureSensor.wake();
+      temperature = temperatureSensor.readTempC();
+      temperatureSensor.shutdown_wake(1);
 
-    display.showNumberDec(temperature);
+      if (isnan(temperature)) {
+        display.showNumberDec(8888);
+      } else {
+        int temperatureDisplayed = (int)(round(temperature * 10));
 
-    Serial.print("Temperature: ");
-    Serial.print(temperature);
-    Serial.println(" C");
+        display.showNumberDecEx(temperatureDisplayed, 0b01000000, true, 3, 0);
+        display.showNumberHexEx(0xC, 0b00000001, true, 1, 3);
 
-    humidity = humiditySensor.readHumidity();
+        Serial.print("Temperature: ");
+        Serial.print(temperature);
+        Serial.println(" C");
 
-    Serial.print("Humidity: ");
-    Serial.print(humidity);
-    Serial.println(" %");
+        humidity = humiditySensor.readHumidity();
+
+        Serial.print("Humidity: ");
+        Serial.print(humidity);
+        Serial.println(" %");
+        
+        cpt = 0;
+      }
+    } else {
+      cpt++;
+    }
   } else {
     display.clear();
   }
