@@ -18,6 +18,7 @@ const int DISTANCE_MAX = 30;
 // TM1637
 const int CLOCK_PIN = 3;
 const int DIO_PIN = 2;
+const uint8_t SCREEN_BRIGHTNESS = 0;
 TM1637Display display(CLOCK_PIN, DIO_PIN);
 
 // MCP9808 TEMPERATURE
@@ -33,6 +34,7 @@ const Adafruit_MCP9808 temperatureSensor = Adafruit_MCP9808();
 // LEDS STRIP
 const int NUM_LEDS = 10;
 const int DATA_PIN = 12;
+const uint8_t LED_BRIGHTNESS = 1; 
 CRGB leds[NUM_LEDS];
 
 const unsigned long MEASURE_INTERVAL = 2000;
@@ -51,13 +53,13 @@ void setup() {
 
   humiditySensor.begin();
 
-  display.setBrightness(0, true);
+  display.setBrightness(SCREEN_BRIGHTNESS, true);
   display.showNumberDec(0000, true, 4, 0);
   FastLED.addLeds<NEOPIXEL, DATA_PIN>(leds, NUM_LEDS);
-  FastLED.setBrightness(10);
+  FastLED.setBrightness(LED_BRIGHTNESS);
 
   for (int i = 0; i < NUM_LEDS; i++) {
-    leds[i] = CRGB::Blue;
+    leds[i] = CRGB::Red;
   }
   FastLED.show();
 
@@ -76,6 +78,7 @@ void loop() {
     
     float distance = distanceSensor.measureDistanceCm();
     if (distance < DISTANCE_MAX && distance != -1) {
+      Serial.println("la");
       isOn = !isOn;
     }
   }
@@ -111,12 +114,12 @@ void loop() {
 }
 
 void displayHumidity(float humidity) {
-  int humidityLeds = map(humidity, 0, 100, 0, NUM_LEDS);
+  int humidityDisplayed = (int)(round(humidity / 10));
 
-  CRGB color = getColorForHumidity(humidity);
+  CRGB color = getColorForHumidity(humidityDisplayed);
 
   for (int i = 0; i < NUM_LEDS; i++) {
-    if (i < humidity) {
+    if (i < humidityDisplayed) {
       leds[i] = color;
     } else {
       leds[i] = CRGB::Black;
@@ -127,10 +130,16 @@ void displayHumidity(float humidity) {
 }
 
 CRGB getColorForHumidity(float humidity) {
-  if (humidity <= 50) {
-    return blend(CRGB::Orange, CRGB::Green, map(humidity, 0, 50, 0, 255));
+  if (humidity <= 2) {
+    return CRGB::Red;
+  } else if (humidity <= 4) {
+    return CRGB::Yellow;
+  } else if (humidity <= 6) {
+    return CRGB::Green;
+  } else if (humidity <= 8) {
+    return CRGB::White;
   } else {
-    return blend(CRGB::Green, CRGB::Blue, map(humidity, 50, 100, 0, 255));
+    return CRGB::Blue;
   }
 }
 
